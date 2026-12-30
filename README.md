@@ -28,7 +28,7 @@ Pizarra digital autónoma orientada a la docencia de matemáticas, diseñada com
 
 ## Estructura del proyecto
 
-
+```text
 mateboard/
 ├── index.html        # Estructura e interfaz
 ├── styles.css        # Estilos, desplegables y vista de impresión
