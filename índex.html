@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizarra TuProfe</title>
+  <link rel="icon" type="image/png" href="./favicon-mate.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <div class="header-logos">
+    <img id="logo-left" class="header-logo" src="logotuprofe.jpg" alt="Logo Izquierda" />
+    <img id="logo-right" class="header-logo" src="favicon-mate.png" alt="Logo Derecha" />
+  </div>
+
+  <div id="toast"></div>
+
+  <div class="toolbar">
+    <button class="tool-btn" data-tool="select" title="Seleccionar y mover objetos (V)">↖️ Seleccionar</button>
+    <button class="tool-btn" data-tool="hand" title="Mover lienzo (H o Espacio)">✋ Mano</button>
+    <div class="divider"></div>
+
+    <div class="dropdown" id="dd-draw">
+      <button class="tool-btn active" id="dd-draw-trigger" data-dropdown-toggle="dd-draw">✏️ Lápiz ▾</button>
+      <div class="dropdown-menu">
+        <button class="tool-btn active" data-tool="pencil" data-group="dd-draw" title="Lápiz (P)">✏️ Lápiz</button>
+        <button class="tool-btn" data-tool="highlighter" data-group="dd-draw" title="Resaltador (M)">🖍️ Resaltar</button>
+        <button class="tool-btn" data-tool="laser" data-group="dd-draw" title="Puntero láser (L)">🔴 Láser</button>
+      </div>
+    </div>
+
+    <div class="dropdown" id="dd-geo">
+      <button class="tool-btn" id="dd-geo-trigger" data-dropdown-toggle="dd-geo">📐 Geometría ▾</button>
+      <div class="dropdown-menu">
+        <button class="tool-btn" data-tool="rect" data-group="dd-geo" title="Rectángulo (R)">⬜ Rectángulo</button>
+        <button class="tool-btn" data-tool="ellipse" data-group="dd-geo" title="Elipse (O)">⭕ Elipse</button>
+        <button class="tool-btn" data-tool="triangle" data-group="dd-geo" title="Triángulo rectángulo (U)">📐 Triángulo rectángulo</button>
+        <button class="tool-btn" data-tool="compass" data-group="dd-geo" title="Compás: 1º centro, 2º radio (C)">🧭 Compás</button>
+        <button class="tool-btn" data-tool="arrow" data-group="dd-geo" title="Flecha / Segmento (A)">➡️ Flecha</button>
+      </div>
+    </div>
+
+    <button class="tool-btn" data-tool="text" title="Texto (T)">🔤 Texto</button>
+    <button class="tool-btn" data-tool="eraser" title="Borrador (E)">🧹 Borrar</button>
+    <div class="divider"></div>
+
+    <div class="dropdown" id="dd-insert">
+      <button class="tool-btn" data-dropdown-toggle="dd-insert">➕ Insertar ▾</button>
+      <div class="dropdown-menu">
+        <button class="tool-btn" id="insert-axes-btn" title="Insertar plano cartesiano XY numerado">📈 Plano XY</button>
+        <button class="tool-btn" id="paste-btn" title="Pegar captura del portapapeles">📋 Pegar</button>
+        <button class="tool-btn" id="upload-img-btn" title="Subir imagen desde PC">🖼️ Imagen</button>
+        <button class="tool-btn" id="load-logos-btn" title="Cargar logos desde tu carpeta">🏷️ Logos</button>
+      </div>
+    </div>
+
+    <input type="file" id="img-input" accept="image/*" style="display: none;" />
+    <input type="file" id="logos-input" accept="image/*" multiple style="display: none;" />
+  </div>
+
+  <div class="properties" id="properties-panel">
+    <div class="properties-header">
+      <span class="properties-title">Propiedades</span>
+      <button type="button" class="collapse-btn" id="toggle-props-btn" title="Minimizar panel">➖</button>
+    </div>
+
+    <div class="properties-body" id="properties-body">
+      <div class="prop-group">
+        <label>Fondo / Cuadrícula</label>
+        <select class="grid-select" id="grid-type">
+          <option value="lines">📏 Cuadrícula (Líneas)</option>
+          <option value="dots">░ Puntos (Dots)</option>
+          <option value="none">⚪ Sin cuadrícula (Liso)</option>
+        </select>
+      </div>
+
+      <div class="prop-group">
+        <label>Matemáticas y precisión</label>
+        <label class="toggle-row">
+          <input type="checkbox" id="snap-toggle" /> Imán a cuadrícula (24px)
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="measure-toggle" checked /> Cotas y medidas auto
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="diameter-toggle" /> Compás: mostrar Ø
+        </label>
+      </div>
+
+      <div class="prop-group">
+        <label>Color del trazo</label>
+        <div class="colors" id="color-picker">
+          <div class="color-swatch active" style="background: #1e1e1e;" data-color="#1e1e1e"></div>
+          <div class="color-swatch" style="background: #e03131;" data-color="#e03131"></div>
+          <div class="color-swatch" style="background: #2f9e44;" data-color="#2f9e44"></div>
+          <div class="color-swatch" style="background: #1971c2;" data-color="#1971c2"></div>
+          <div class="color-swatch" style="background: #f08c00;" data-color="#f08c00"></div>
+          <div class="color-swatch" style="background: #ffd43b;" data-color="#ffd43b"></div>
+          <div class="color-swatch" style="background: #6741d9;" data-color="#6741d9"></div>
+        </div>
+      </div>
+
+      <div class="prop-group">
+        <label>Grosor: <span id="width-val">2</span>px</label>
+        <input type="range" id="stroke-width" min="1" max="12" value="2" />
+      </div>
+
+      <div class="prop-group">
+        <label>Estilo hecho a mano</label>
+        <label class="toggle-row">
+          <input type="checkbox" id="sketchy-toggle" checked /> Activar efecto <i>sketch</i>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="tool-btn" id="undo-btn" title="Deshacer (Ctrl+Z)">↩️ Deshacer</button>
+    <button class="tool-btn" id="redo-btn" title="Rehacer (Ctrl+Y)">↪️ Rehacer</button>
+    <div class="divider"></div>
+    <button class="tool-btn" id="clear-btn" title="Limpiar página actual">🗑️ Limpiar</button>
+    <div class="divider"></div>
+    <div class="pages-bar" id="pages-bar"></div>
+    <button class="tool-btn" id="add-page-btn" title="Nueva página">➕ Pág</button>
+    <button class="tool-btn" id="del-page-btn" title="Eliminar página actual">✖ Pág</button>
+    <div class="divider"></div>
+    <button class="tool-btn" id="export-json-btn" title="Guardar proyecto editable (.json)">💾 JSON</button>
+    <button class="tool-btn" id="import-json-btn" title="Abrir proyecto editable (.json)">📂 JSON</button>
+    <input type="file" id="json-input" accept="application/json,.json" style="display: none;" />
+    <div class="divider"></div>
+    <label class="export-logos-label" title="Incluir los logos en el encabezado al descargar">
+      <input type="checkbox" id="export-logos-toggle" checked /> Adjuntar logos
+    </label>
+    <button class="tool-btn" id="export-png-btn" title="Guardar como PNG">🖼️ PNG</button>
+    <button class="tool-btn" id="export-pdf-btn" title="Guardar como PDF">📄 PDF</button>
+  </div>
+
+  <div class="zoom-bar">
+    <button class="tool-btn" id="zoom-out-btn" title="Alejar">➖</button>
+    <span id="zoom-level" title="Clic para restablecer al 100%">100%</span>
+    <button class="tool-btn" id="zoom-in-btn" title="Acercar">➕</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
