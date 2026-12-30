@@ -36,3 +36,7 @@ mateboard/
 ├── favicon-mate.png  # Icono de pestaña
 ├── logo-izq.png      # Logo izquierdo del encabezado (opcional)
 └── logo-der.png      # Logo derecho del encabezado (opcional)
+```
+
+Licencia
+Uso educativo / personal.
