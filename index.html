@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pizarra TuProfe</title>
+  <title>MateBoard</title>
   <link rel="icon" type="image/png" href="./favicon-mate.png" />
   <link rel="stylesheet" href="./styles.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="./jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -38,7 +38,9 @@
         <button class="tool-btn" data-tool="ellipse" data-group="dd-geo" title="Elipse (O)">⭕ Elipse</button>
         <button class="tool-btn" data-tool="triangle" data-group="dd-geo" title="Triángulo rectángulo (U)">📐 Triángulo rectángulo</button>
         <button class="tool-btn" data-tool="compass" data-group="dd-geo" title="Compás: 1º centro, 2º radio (C)">🧭 Compás</button>
-        <button class="tool-btn" data-tool="arrow" data-group="dd-geo" title="Flecha / Segmento (A)">➡️ Flecha</button>
+        <button class="tool-btn" data-tool="arrow" data-group="dd-geo" title="Flecha (A)">➡️ Flecha</button>
+        <button class="tool-btn" data-tool="segment" data-group="dd-geo" title="Segmento con medida">📏 Segmento</button>
+        <button class="tool-btn" data-tool="line" data-group="dd-geo" title="Doble flecha con longitud definida">↔️ Recta</button>
       </div>
     </div>
 
@@ -55,6 +57,8 @@
         <button class="tool-btn" id="load-logos-btn" title="Cargar logos desde tu carpeta">🏷️ Logos</button>
       </div>
     </div>
+
+    <button type="button" class="collapse-btn bar-toggle-btn" id="toggle-top-bar-btn" title="Minimizar barra superior">➖</button>
 
     <input type="file" id="img-input" accept="image/*" style="display: none;" />
     <input type="file" id="logos-input" accept="image/*" multiple style="display: none;" />
@@ -135,12 +139,14 @@
     </label>
     <button class="tool-btn" id="export-png-btn" title="Guardar como PNG">🖼️ PNG</button>
     <button class="tool-btn" id="export-pdf-btn" title="Guardar como PDF">📄 PDF</button>
+    <button type="button" class="collapse-btn bar-toggle-btn" id="toggle-bottom-bar-btn" title="Minimizar barra inferior">➖</button>
   </div>
 
   <div class="zoom-bar">
     <button class="tool-btn" id="zoom-out-btn" title="Alejar">➖</button>
     <span id="zoom-level" title="Clic para restablecer al 100%">100%</span>
     <button class="tool-btn" id="zoom-in-btn" title="Acercar">➕</button>
+    <button type="button" class="collapse-btn bar-toggle-btn" id="toggle-zoom-bar-btn" title="Minimizar barra de zoom">➖</button>
   </div>
 
   <canvas id="canvas"></canvas>
