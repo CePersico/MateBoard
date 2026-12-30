@@ -4,6 +4,7 @@ const ctx = canvas.getContext("2d");
 const LOGO_STORAGE_PREFIX = "pizarra_tuprofe_logo_";
 const AUTOSAVE_STORAGE_KEY = "pizarra_tuprofe_autosave_v1";
 const PROPS_COLLAPSED_KEY = "pizarra_tuprofe_props_collapsed_v1";
+const BARS_STATE_KEY = "mateboard_bars_state_v1";
 const GRID_STEP = 24;
 
 function showToast(msg) {
@@ -40,6 +41,65 @@ if (togglePropsBtn) {
 try {
   setPropertiesCollapsed(localStorage.getItem(PROPS_COLLAPSED_KEY) === "1", false);
 } catch {}
+
+// Minimizar / expandir barras (superior, inferior y zoom)
+const toggleTopBarBtn = document.getElementById("toggle-top-bar-btn");
+const toggleBottomBarBtn = document.getElementById("toggle-bottom-bar-btn");
+const toggleZoomBarBtn = document.getElementById("toggle-zoom-bar-btn");
+
+const barsState = { top: false, bottom: false, zoom: false };
+
+function syncBarButton(btn, hidden, label) {
+  if (!btn) return;
+  btn.textContent = hidden ? "➕" : "➖";
+  btn.title = hidden ? `Expandir ${label}` : `Minimizar ${label}`;
+}
+
+function applyBarsState(persist = true) {
+  document.body.classList.toggle("hide-top-bar", barsState.top);
+  document.body.classList.toggle("hide-bottom-bar", barsState.bottom);
+  document.body.classList.toggle("hide-zoom-bar", barsState.zoom);
+
+  syncBarButton(toggleTopBarBtn, barsState.top, "barra superior");
+  syncBarButton(toggleBottomBarBtn, barsState.bottom, "barra inferior");
+  syncBarButton(toggleZoomBarBtn, barsState.zoom, "barra de zoom");
+
+  if (barsState.top) closeAllDropdowns();
+
+  if (persist) {
+    try {
+      localStorage.setItem(BARS_STATE_KEY, JSON.stringify(barsState));
+    } catch {}
+  }
+}
+
+toggleTopBarBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  barsState.top = !barsState.top;
+  applyBarsState(true);
+});
+
+toggleBottomBarBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  barsState.bottom = !barsState.bottom;
+  applyBarsState(true);
+});
+
+toggleZoomBarBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  barsState.zoom = !barsState.zoom;
+  applyBarsState(true);
+});
+
+try {
+  const savedBars = JSON.parse(localStorage.getItem(BARS_STATE_KEY) || "null");
+  if (savedBars && typeof savedBars === "object") {
+    barsState.top = Boolean(savedBars.top);
+    barsState.bottom = Boolean(savedBars.bottom);
+    barsState.zoom = Boolean(savedBars.zoom);
+  }
+} catch {}
+applyBarsState(false);
 
 let tool = "pencil";
 let color = "#1e1e1e";
@@ -305,7 +365,7 @@ document.getElementById("export-json-btn").addEventListener("click", () => {
     const now = new Date();
     const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}h`;
     const payload = {
-      app: "Pizarra TuProfe",
+      app: "MateBoard",
       version: 2,
       exportedAt: now.toISOString(),
       currentPageIndex,
@@ -327,7 +387,7 @@ document.getElementById("export-json-btn").addEventListener("click", () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${stamp}-pizarra.json`;
+    link.download = `${stamp}-mateboard.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -664,7 +724,14 @@ function getElementBounds(el) {
   if (el.type === "compass") {
     return { x: el.cx - el.radius - pad, y: el.cy - el.radius - pad, w: el.radius * 2 + pad * 2, h: el.radius * 2 + pad * 2 };
   }
-  if (el.type === "rect" || el.type === "ellipse" || el.type === "triangle" || el.type === "arrow") {
+  if (
+    el.type === "rect" ||
+    el.type === "ellipse" ||
+    el.type === "triangle" ||
+    el.type === "arrow" ||
+    el.type === "segment" ||
+    el.type === "line"
+  ) {
     const minX = Math.min(el.x1, el.x2), minY = Math.min(el.y1, el.y2);
     const maxX = Math.max(el.x1, el.x2), maxY = Math.max(el.y1, el.y2);
     return { x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 };
@@ -816,6 +883,16 @@ logosInput.addEventListener("change", async (e) => {
 window.addEventListener("keydown", (e) => {
   if (document.activeElement && document.activeElement.tagName === "INPUT" && document.activeElement.type === "text") {
     if (e.key === "Escape") document.activeElement.blur();
+    return;
+  }
+  if (e.altKey && e.key.toLowerCase() === "b") {
+    e.preventDefault();
+    const allHidden = barsState.top && barsState.bottom && barsState.zoom;
+    const next = !allHidden;
+    barsState.top = next;
+    barsState.bottom = next;
+    barsState.zoom = next;
+    applyBarsState(true);
     return;
   }
   if (e.key === "Escape") {
@@ -1063,6 +1140,24 @@ function drawElementOnContext(targetCtx, el) {
     const headLen = 14 + el.strokeWidth * 2;
     drawSketchLineOn(targetCtx, el.x2, el.y2, el.x2 - headLen * Math.cos(angle - Math.PI / 6), el.y2 - headLen * Math.sin(angle - Math.PI / 6), seed + 5);
     drawSketchLineOn(targetCtx, el.x2, el.y2, el.x2 - headLen * Math.cos(angle + Math.PI / 6), el.y2 - headLen * Math.sin(angle + Math.PI / 6), seed + 6);
+    if (showMeasurements) {
+      const len = Math.round(Math.hypot(el.x2 - el.x1, el.y2 - el.y1));
+      if (len > 20) drawLabelPill(targetCtx, `${len} px`, (el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2 - 12);
+    }
+  } else if (el.type === "segment") {
+    drawSketchLineOn(targetCtx, el.x1, el.y1, el.x2, el.y2, seed);
+    if (showMeasurements) {
+      const len = Math.round(Math.hypot(el.x2 - el.x1, el.y2 - el.y1));
+      if (len > 16) drawLabelPill(targetCtx, `${len} px`, (el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2 - 12);
+    }
+  } else if (el.type === "line") {
+    drawSketchLineOn(targetCtx, el.x1, el.y1, el.x2, el.y2, seed);
+    const angle = Math.atan2(el.y2 - el.y1, el.x2 - el.x1);
+    const headLen = 14 + el.strokeWidth * 2;
+    drawSketchLineOn(targetCtx, el.x2, el.y2, el.x2 - headLen * Math.cos(angle - Math.PI / 6), el.y2 - headLen * Math.sin(angle - Math.PI / 6), seed + 5);
+    drawSketchLineOn(targetCtx, el.x2, el.y2, el.x2 - headLen * Math.cos(angle + Math.PI / 6), el.y2 - headLen * Math.sin(angle + Math.PI / 6), seed + 6);
+    drawSketchLineOn(targetCtx, el.x1, el.y1, el.x1 + headLen * Math.cos(angle - Math.PI / 6), el.y1 + headLen * Math.sin(angle - Math.PI / 6), seed + 7);
+    drawSketchLineOn(targetCtx, el.x1, el.y1, el.x1 + headLen * Math.cos(angle + Math.PI / 6), el.y1 + headLen * Math.sin(angle + Math.PI / 6), seed + 8);
     if (showMeasurements) {
       const len = Math.round(Math.hypot(el.x2 - el.x1, el.y2 - el.y1));
       if (len > 20) drawLabelPill(targetCtx, `${len} px`, (el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2 - 12);
